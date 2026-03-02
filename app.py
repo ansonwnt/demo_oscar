@@ -11,6 +11,7 @@ from flask_socketio import SocketIO, emit, join_room, leave_room
 from werkzeug.utils import secure_filename
 from functools import wraps
 import models
+import analytics
 import uuid
 import os
 import random
@@ -77,6 +78,7 @@ _initial_cleanup.start()
 models.init_db()
 models.init_menu_table()
 models.init_game_results_table()
+analytics.init_analytics_db()
 
 # ============== Routes ==============
 
@@ -292,7 +294,7 @@ def admin_menu_delete(item_id):
 def admin_users_reset():
     """Reset all users (set everyone offline)."""
     for sess_id in list(connected_clients.keys()):
-        _cleanup_profile(sess_id)
+        _cleanup_profile(sess_id, reason='admin_reset')
         models.go_offline(sess_id)
     connected_clients.clear()
     for timer in disconnect_timers.values():
@@ -305,7 +307,7 @@ def admin_users_reset():
 @admin_required
 def admin_kick_user(session_id):
     """Kick a specific user offline."""
-    _cleanup_profile(session_id)
+    _cleanup_profile(session_id, reason='admin_kick')
     models.go_offline(session_id)
     if session_id in connected_clients:
         del connected_clients[session_id]
@@ -331,9 +333,16 @@ def admin_activity_clear():
     return redirect(url_for('admin_dashboard'))
 
 
-def _cleanup_profile(session_id):
-    """Delete a user's profile and photo file."""
+def _cleanup_profile(session_id, reason='checkout'):
+    """Archive user data to analytics DB, then delete profile and photo."""
     profile = models.get_profile(session_id)
+
+    # Archive to analytics DB before deleting
+    if profile:
+        messages = models.get_user_messages(session_id, limit=10000)
+        game_results = models.get_user_game_results(session_id, limit=10000)
+        analytics.archive_user_data(profile, messages, game_results, reason=reason)
+
     if profile and profile.get('photo_url'):
         photo_path = os.path.join(app.root_path, profile['photo_url'].lstrip('/'))
         if os.path.exists(photo_path):
@@ -366,7 +375,7 @@ def handle_disconnect():
         # Start a timer before going offline
         def offline_after_timeout():
             if session_id in connected_clients:
-                _cleanup_profile(session_id)
+                _cleanup_profile(session_id, reason='disconnect_timeout')
                 models.go_offline(session_id)
                 del connected_clients[session_id]
                 socketio.emit('users_update', models.get_active_users())

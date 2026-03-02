@@ -196,7 +196,7 @@ def get_profile(session_id: str):
     try:
         with get_db() as conn:
             cursor = conn.cursor()
-            cursor.execute('SELECT session_id, name, photo_url, color_frame, instagram FROM profiles WHERE session_id = ?', (session_id,))
+            cursor.execute('SELECT session_id, name, photo_url, color_frame, instagram, created_at FROM profiles WHERE session_id = ?', (session_id,))
             row = cursor.fetchone()
             return dict(row) if row else None
     except sqlite3.Error:
