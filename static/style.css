@@ -1563,10 +1563,18 @@ body {
 }
 
 .target-instagram {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font-size: 14px;
     color: var(--accent);
     margin: -20px 0 16px;
     font-weight: 500;
+    text-decoration: none;
+}
+
+.target-instagram .ig-icon {
+    flex-shrink: 0;
 }
 
 .modal-close {
