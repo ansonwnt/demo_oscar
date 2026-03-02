@@ -1,9 +1,9 @@
-Build a restaurant social web app called "Oscar" with Flask. Focus on making it extremely user-friendly and intuitive.
+Build a restaurant social web app called "Not 2 Sweet" with Flask. Focus on making it extremely user-friendly and intuitive.
 
 ## Pages:
 
 ### 1. Landing Page (index.html)
-- Clean, welcoming screen with app name "Oscar" and tagline: "Connect with other tables"
+- Clean, welcoming screen with app name "Not 2 Sweet" and tagline: "Connect with other tables"
 - Large, tappable number pad (1-8) to select your table
 - Big, obvious "Join Table" button
 - Small text below: "Other guests will see your table is occupied"

@@ -1,7 +1,7 @@
-// Service Worker for Oscar PWA
+// Service Worker for Not 2 Sweet PWA
 // Required for iOS notifications in Add-to-Home-Screen mode
 
-const CACHE_NAME = 'oscar-v1';
+const CACHE_NAME = 'n2s-v1';
 
 // Install — cache essential assets
 self.addEventListener('install', (event) => {
@@ -21,7 +21,7 @@ self.addEventListener('fetch', (event) => {
 // Handle push events (for future server push support)
 self.addEventListener('push', (event) => {
     const data = event.data ? event.data.json() : {};
-    const title = data.title || 'Oscar';
+    const title = data.title || 'Not 2 Sweet';
     const options = {
         body: data.body || 'You have a new notification',
         icon: '/static/icon-192.png',

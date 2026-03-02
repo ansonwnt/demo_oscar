@@ -5,7 +5,7 @@
 {% block content %}
 <div class="landing-page">
     <div class="landing-header">
-        <h1 class="logo">Oscar</h1>
+        <h1 class="logo">Not 2 Sweet</h1>
         <p class="tagline">Connect with people around you</p>
     </div>
 
@@ -38,7 +38,7 @@
                     <circle cx="30" cy="34" r="3" fill="currentColor"/>
                     <circle cx="50" cy="34" r="3" fill="currentColor"/>
                 </svg>
-                <h2>Welcome to Oscar</h2>
+                <h2>Welcome to Not 2 Sweet</h2>
                 <p>The social app for this venue. See who else is here tonight, buy them a drink straight from the menu, or challenge them to a quick game.</p>
             </div>
             <!-- Slide 2: How it works -->
@@ -373,7 +373,7 @@
                         // Show a test notification
                         if (navigator.serviceWorker && navigator.serviceWorker.controller) {
                             navigator.serviceWorker.ready.then(function(reg) {
-                                reg.showNotification('Oscar', { body: 'Notifications enabled! You won\'t miss a thing.', icon: '/static/icon-192.png' });
+                                reg.showNotification('Not 2 Sweet', { body: 'Notifications enabled! You won\'t miss a thing.', icon: '/static/icon-192.png' });
                             });
                         }
                     } else if (perm === 'denied') {
@@ -612,7 +612,7 @@
                     statusEl.classList.add('notif-granted');
                     if (navigator.serviceWorker && navigator.serviceWorker.controller) {
                         navigator.serviceWorker.ready.then((reg) => {
-                            reg.showNotification('Oscar', {
+                            reg.showNotification('Not 2 Sweet', {
                                 body: "Notifications on! You won't miss a thing.",
                                 icon: '/static/icon-192.png'
                             });

@@ -1,10 +1,10 @@
 {
-  "name": "Oscar",
-  "short_name": "Oscar",
+  "name": "Not 2 Sweet",
+  "short_name": "Not 2 Sweet",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0a0a0a",
-  "theme_color": "#e8b931",
+  "theme_color": "#F5C842",
   "icons": [
     {
       "src": "/static/icon-192.png",

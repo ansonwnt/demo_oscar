@@ -1,4 +1,4 @@
-# Oscar
+# Not 2 Sweet
 
 A restaurant social web app that lets guests at different tables connect with each other — send messages and buy drinks for people at other tables.
 
@@ -60,7 +60,7 @@ Open two browser windows (or use incognito for the second):
 ## Project Structure
 
 ```
-Oscar/
+Not 2 Sweet/
 ├── app.py              # Flask server + WebSocket handlers
 ├── models.py           # SQLite database functions
 ├── requirements.txt    # Python dependencies

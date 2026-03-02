@@ -5,8 +5,8 @@
     --bg-tertiary: #252525;
     --text-primary: #ffffff;
     --text-secondary: #a0a0a0;
-    --accent: #10B981;
-    --accent-hover: #059669;
+    --accent: #F5C842;
+    --accent-hover: #D4A017;
     --success: #22C55E;
     --error: #EF4444;
     --info: #3B82F6;
@@ -1955,7 +1955,7 @@ body {
 }
 
 .mint-gradient {
-    background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+    background: linear-gradient(135deg, #F5C842 0%, #D4A017 100%);
 }
 
 .coffee-gradient {
@@ -3369,7 +3369,7 @@ body {
 }
 
 .tap-btn:hover {
-    border-color: #10B981;
+    border-color: #F5C842;
     background-color: rgba(16, 185, 129, 0.1);
 }
 
@@ -3448,7 +3448,7 @@ body {
     height: 100%;
     width: 100%;
     border-radius: 3px;
-    background: linear-gradient(90deg, #EF4444, #F59E0B, #10B981);
+    background: linear-gradient(90deg, #EF4444, #F59E0B, #F5C842);
     background-size: 200% 100%;
     background-position: right;
     transition: width 10s linear;
@@ -3533,7 +3533,7 @@ body {
 }
 
 .tap-lane-you .tap-count {
-    color: #10B981;
+    color: #F5C842;
 }
 
 .tap-lane-them .tap-count {
@@ -3614,7 +3614,7 @@ body {
     text-transform: uppercase;
     border: none;
     border-radius: var(--border-radius);
-    background: linear-gradient(135deg, #10B981, #059669);
+    background: linear-gradient(135deg, #F5C842, #D4A017);
     color: white;
     cursor: pointer;
     transition: transform 0.06s ease, box-shadow 0.1s ease;
@@ -4690,4 +4690,50 @@ body {
     text-align: center;
     color: var(--text-secondary);
     padding: 40px 20px;
+}
+
+/* Game countdown number */
+.game-countdown-number {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: var(--accent);
+    margin: 0.25rem 0;
+    font-variant-numeric: tabular-nums;
+    transition: color 0.3s ease;
+}
+
+.game-countdown-number.countdown-urgent {
+    color: #EF4444;
+    animation: countdownPulse 1s ease-in-out infinite;
+}
+
+@keyframes countdownPulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.15); opacity: 0.8; }
+}
+
+/* Challenge countdown in incoming/waiting modals */
+.challenge-countdown-text {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--accent);
+    margin-top: 0.5rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Activity refresh button */
+.refresh-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+}
+.refresh-btn.spinning svg {
+    animation: spin 0.6s linear;
+}
+@keyframes spin {
+    to { transform: rotate(360deg); }
 }

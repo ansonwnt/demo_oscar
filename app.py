@@ -20,12 +20,12 @@ from datetime import datetime, timedelta
 import threading
 
 app = Flask(__name__)
-app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'oscar-secret-key-change-in-production')
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'n2s-secret-key-change-in-production')
 app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024  # 5MB max upload
 
 UPLOAD_FOLDER = os.path.join(app.static_folder, 'uploads')
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
-ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'oscar2024')
+ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'n2s2024')
 
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
@@ -307,6 +307,7 @@ def admin_users_reset():
 @admin_required
 def admin_kick_user(session_id):
     """Kick a specific user offline."""
+    _cancel_games_for_session(session_id)
     _cleanup_profile(session_id, reason='admin_kick')
     models.go_offline(session_id)
     if session_id in connected_clients:
@@ -332,6 +333,35 @@ def admin_activity_clear():
     models.clear_activity_log()
     return redirect(url_for('admin_dashboard'))
 
+
+def _cancel_games_for_session(session_id):
+    """Cancel all active games involving a disconnecting player."""
+    for store_name, store, game_type in [
+        ('active_games', active_games, 'rps'),
+        ('bomb_games', bomb_games, 'bomb'),
+        ('tap_games', tap_games, 'tap'),
+        ('ttol_games', ttol_games, 'ttol'),
+    ]:
+        to_remove = []
+        for game_id, game in store.items():
+            if game.get('session_a') == session_id or game.get('session_b') == session_id:
+                to_remove.append(game_id)
+
+        for game_id in to_remove:
+            game = store.pop(game_id, None)
+            if not game:
+                continue
+            if game.get('timer'):
+                game['timer'].cancel()
+            if game.get('challenge_timer'):
+                game['challenge_timer'].cancel()
+
+            other = game['session_b'] if game['session_a'] == session_id else game['session_a']
+            socketio.emit('opponent_left', {
+                'game_id': game_id,
+                'game_type': game_type,
+            }, room=f'user_{other}')
+            print(f"Game {game_id} ({game_type}) cancelled: {session_id[:8]} disconnected")
 
 def _cleanup_profile(session_id, reason='checkout'):
     """Archive user data to analytics DB, then delete profile and photo."""
@@ -372,6 +402,9 @@ def handle_disconnect():
             break
 
     if session_id:
+        # Cancel any active games involving this player immediately
+        _cancel_games_for_session(session_id)
+
         # Start a timer before going offline
         def offline_after_timeout():
             if session_id in connected_clients:
@@ -466,6 +499,7 @@ def handle_checkout(data):
     pname = profile['name'] if profile else session_id[:8]
     models.log_activity('leave', f'{pname} checked out', session_id)
 
+    _cancel_games_for_session(session_id)
     _cleanup_profile(session_id)
     models.go_offline(session_id)
     leave_room(f'user_{session_id}')
@@ -670,6 +704,20 @@ def handle_rps_challenge(data):
     }, room=f'user_{to_session}')
 
     emit('rps_challenge_sent', {'game_id': game_id})
+
+    # 60-second challenge timeout
+    def challenge_timeout():
+        game = active_games.get(game_id)
+        if game and not game.get('started'):
+            active_games.pop(game_id, None)
+            socketio.emit('rps_expired', {'game_id': game_id}, room=f'user_{sender_session}')
+            socketio.emit('rps_expired', {'game_id': game_id}, room=f'user_{to_session}')
+
+    ct = threading.Timer(60.0, challenge_timeout)
+    ct.daemon = True
+    active_games[game_id]['challenge_timer'] = ct
+    ct.start()
+
     print(f"RPS challenge: {sender_session[:8]} -> {to_session[:8]} ({mode})")
 
 @socketio.on('rps_response')
@@ -681,6 +729,9 @@ def handle_rps_response(data):
     game = active_games.get(game_id)
     if not game:
         return
+
+    if game.get('challenge_timer'):
+        game['challenge_timer'].cancel()
 
     if not accepted:
         active_games.pop(game_id, None)
@@ -710,6 +761,8 @@ def handle_rps_response(data):
         'session_b': game['session_b'],
         'mode': game['mode'],
         'drink': game.get('drink', ''),
+        'start_time': time.time(),
+        'duration': 30,
     }
     socketio.emit('rps_start', start_data, room=f'user_{game["session_a"]}')
     socketio.emit('rps_start', start_data, room=f'user_{game["session_b"]}')
@@ -831,6 +884,19 @@ def handle_bomb_challenge(data):
     }, room=f'user_{to_session}')
 
     emit('bomb_challenge_sent', {'game_id': game_id})
+
+    def challenge_timeout():
+        game = bomb_games.get(game_id)
+        if game and not game.get('started'):
+            bomb_games.pop(game_id, None)
+            socketio.emit('bomb_expired', {'game_id': game_id}, room=f'user_{sender_session}')
+            socketio.emit('bomb_expired', {'game_id': game_id}, room=f'user_{to_session}')
+
+    ct = threading.Timer(60.0, challenge_timeout)
+    ct.daemon = True
+    bomb_games[game_id]['challenge_timer'] = ct
+    ct.start()
+
     print(f"Bomb challenge: {sender_session[:8]} -> {to_session[:8]} ({mode})")
 
 @socketio.on('bomb_response')
@@ -842,6 +908,9 @@ def handle_bomb_response(data):
     game = bomb_games.get(game_id)
     if not game:
         return
+
+    if game.get('challenge_timer'):
+        game['challenge_timer'].cancel()
 
     if not accepted:
         bomb_games.pop(game_id, None)
@@ -875,6 +944,8 @@ def handle_bomb_response(data):
         'mode': game['mode'],
         'drink': game.get('drink', ''),
         'holder': game['holder'],
+        'start_time': time.time(),
+        'fuse_time': round(fuse_time, 1),
     }
     socketio.emit('bomb_start', start_data, room=f'user_{game["session_a"]}')
     socketio.emit('bomb_start', start_data, room=f'user_{game["session_b"]}')
@@ -1013,6 +1084,19 @@ def handle_tap_challenge(data):
     }, room=f'user_{to_session}')
 
     emit('tap_challenge_sent', {'game_id': game_id})
+
+    def challenge_timeout():
+        game = tap_games.get(game_id)
+        if game and not game.get('started'):
+            tap_games.pop(game_id, None)
+            socketio.emit('tap_expired', {'game_id': game_id}, room=f'user_{sender_session}')
+            socketio.emit('tap_expired', {'game_id': game_id}, room=f'user_{to_session}')
+
+    ct = threading.Timer(60.0, challenge_timeout)
+    ct.daemon = True
+    tap_games[game_id]['challenge_timer'] = ct
+    ct.start()
+
     print(f"Tap Race challenge: {sender_session[:8]} -> {to_session[:8]} ({mode})")
 
 @socketio.on('tap_response')
@@ -1024,6 +1108,9 @@ def handle_tap_response(data):
     game = tap_games.get(game_id)
     if not game:
         return
+
+    if game.get('challenge_timer'):
+        game['challenge_timer'].cancel()
 
     if not accepted:
         tap_games.pop(game_id, None)
@@ -1045,6 +1132,7 @@ def handle_tap_response(data):
         'drink': game.get('drink', ''),
         'duration': 10,
         'countdown': 3,
+        'start_time': time.time(),
     }
     socketio.emit('tap_start', start_data, room=f'user_{game["session_a"]}')
     socketio.emit('tap_start', start_data, room=f'user_{game["session_b"]}')
@@ -1177,16 +1265,21 @@ def start_guess_phase(game_id):
     timer.start()
 
     # Send opponent's statements to each player
+    guess_start = time.time()
     socketio.emit('ttol_guess_phase', {
         'game_id': game_id,
         'statements': game['statements_b'],
         'opponent_session': game['session_b'],
+        'start_time': guess_start,
+        'guess_duration': 60,
     }, room=f'user_{game["session_a"]}')
 
     socketio.emit('ttol_guess_phase', {
         'game_id': game_id,
         'statements': game['statements_a'],
         'opponent_session': game['session_a'],
+        'start_time': guess_start,
+        'guess_duration': 60,
     }, room=f'user_{game["session_b"]}')
 
     print(f"TTOL game {game_id} entering guess phase")
@@ -1239,6 +1332,19 @@ def handle_ttol_challenge(data):
     }, room=f'user_{to_session}')
 
     emit('ttol_challenge_sent', {'game_id': game_id})
+
+    def challenge_timeout():
+        game = ttol_games.get(game_id)
+        if game and not game.get('started'):
+            ttol_games.pop(game_id, None)
+            socketio.emit('ttol_expired', {'game_id': game_id}, room=f'user_{sender_session}')
+            socketio.emit('ttol_expired', {'game_id': game_id}, room=f'user_{to_session}')
+
+    ct = threading.Timer(60.0, challenge_timeout)
+    ct.daemon = True
+    ttol_games[game_id]['challenge_timer'] = ct
+    ct.start()
+
     print(f"TTOL challenge: {sender_session[:8]} -> {to_session[:8]} ({mode})")
 
 @socketio.on('ttol_response')
@@ -1250,6 +1356,9 @@ def handle_ttol_response(data):
     game = ttol_games.get(game_id)
     if not game:
         return
+
+    if game.get('challenge_timer'):
+        game['challenge_timer'].cancel()
 
     if not accepted:
         ttol_games.pop(game_id, None)
@@ -1298,6 +1407,8 @@ def handle_ttol_response(data):
         'mode': game['mode'],
         'drink': game.get('drink', ''),
         'phase': 'write',
+        'start_time': time.time(),
+        'write_duration': 90,
     }
     socketio.emit('ttol_start', start_data, room=f'user_{game["session_a"]}')
     socketio.emit('ttol_start', start_data, room=f'user_{game["session_b"]}')

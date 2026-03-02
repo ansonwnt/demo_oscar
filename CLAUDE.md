@@ -1,4 +1,4 @@
-# Project Oscar
+# Project Not 2 Sweet
 
 ## Overview
 <!-- Describe what this project does -->
@@ -8,7 +8,7 @@
 
 ## Project Structure
 ```
-Oscar/
+Not 2 Sweet/
 ├── main.py          # Entry point
 ├── requirements.txt # Dependencies
 └── CLAUDE.md        # This file

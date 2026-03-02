@@ -11,7 +11,12 @@
             </svg>
         </a>
         <span class="header-title">My Activity</span>
-        <div style="width: 36px;"></div>
+        <button id="refresh-btn" class="refresh-btn" title="Refresh">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"/>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+            </svg>
+        </button>
     </header>
 
     <div class="activity-filters">
@@ -174,17 +179,36 @@
         });
     });
 
-    // Fetch activity
-    fetch(`/api/activity/${sessionId}`)
-        .then(res => res.json())
-        .then(data => {
-            allActivity = data;
-            document.getElementById('activity-loading').classList.add('hidden');
-            renderActivity(data);
-        })
-        .catch(() => {
-            document.getElementById('activity-loading').textContent = 'Failed to load activity.';
+    function loadActivity() {
+        return fetch(`/api/activity/${sessionId}`)
+            .then(res => res.json())
+            .then(data => {
+                allActivity = data;
+                document.getElementById('activity-loading').classList.add('hidden');
+                const activeFilter = document.querySelector('.activity-filter.active');
+                const filter = activeFilter ? activeFilter.dataset.filter : 'all';
+                if (filter === 'all') {
+                    renderActivity(data);
+                } else {
+                    renderActivity(data.filter(item => item.type === filter));
+                }
+            })
+            .catch(() => {
+                document.getElementById('activity-loading').textContent = 'Failed to load activity.';
+            });
+    }
+
+    // Initial load
+    loadActivity();
+
+    // Refresh button
+    document.getElementById('refresh-btn').addEventListener('click', () => {
+        const btn = document.getElementById('refresh-btn');
+        btn.classList.add('spinning');
+        loadActivity().finally(() => {
+            setTimeout(() => btn.classList.remove('spinning'), 600);
         });
+    });
 })();
 </script>
 {% endblock %}
